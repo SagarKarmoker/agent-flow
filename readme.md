@@ -16,3 +16,10 @@ tests
 
 API version:
 we will be having our api versioning of v1 for inital, if update we do it will be increase by v2 and so on
+
+using my env.local instead of .env
+docker compose --env-file .env.local up -d
+
+
+to run the application
+uv run uvicorn app.main:app --reload

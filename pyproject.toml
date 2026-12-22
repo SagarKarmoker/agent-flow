@@ -1,7 +1,7 @@
 [project]
 name = "agent-flow"
 version = "0.1.0"
-description = "Add your description here"
+description = "langgraph based multi-agent system backend"
 readme = "README.md"
 authors = [
     { name = "Sagar Karmoker", email = "sagarkarmoker.official@gmail.com" }
@@ -24,8 +24,12 @@ dependencies = [
 ]
 
 [project.scripts]
-agent-flow = "agent_flow:main"
+agent-flow = "app.main:app"
 
 [build-system]
 requires = ["uv_build>=0.12.18,<0.13.0"]
 build-backend = "uv_build"
+
+[tool.uv.build-backend]
+module-name = "app"
+module-root = ""
