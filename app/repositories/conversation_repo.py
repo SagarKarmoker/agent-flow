@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.conversation import Conversation
 
 
-class ConversationRepository:
+class ConversationRepo:
 
     def __init__(self, session: AsyncSession):
         self.session = session
