@@ -1,12 +1,20 @@
 from fastapi import FastAPI
 from .core.config import settings
 from .core.lifespan import lifespan
+from api.v1.conversations import router as conversation_router
 
 app = FastAPI(
     title=settings.APP_NAME,
     version=settings.APP_VERSION,
     description="Backend of Agent Flow",
     lifespan=lifespan
+)
+
+
+# other routes
+app.include_router(
+    conversation_router,
+    prefix="/api/v1"
 )
 
 
