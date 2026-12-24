@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from .core.config import settings
 from .core.lifespan import lifespan
-from api.v1.conversations import router as conversation_router
+from app.api.v1.conversations import router as conversation_router
 
 app = FastAPI(
     title=settings.APP_NAME,
@@ -30,7 +30,7 @@ def root():
 @app.get('/health')
 def health():
     return {
-        "status": "healthty",
+        "status": "healthy",
         "service": "agentflow"
     }
 

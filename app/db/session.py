@@ -16,7 +16,7 @@ from app.core.config import get_settings
 # 5. The session closes after the request, returning its connection to the pool.
 
 
-settings == get_settings()
+settings = get_settings()
 
 # database engine create
 engine = create_async_engine(
@@ -26,7 +26,7 @@ engine = create_async_engine(
 )
 
 # session create
-AsyncSession = async_sessionmaker(
+AsyncSessionLocal = async_sessionmaker(
     bind=engine,
     class_=AsyncSession,
     expire_on_commit=False
