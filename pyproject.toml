@@ -19,7 +19,7 @@ dependencies = [
     "langgraph-checkpoint-postgres>=3.3.0",
     "pydantic-settings>=2.16.4",
     "redis>=8.2.1",
-    "sqlalchemy>=2.1.10",
+    "sqlalchemy[asyncio]>=2.1.10",
     "uvicorn[standard]>=0.58.0",
 ]
 

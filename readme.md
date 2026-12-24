@@ -23,3 +23,6 @@ docker compose --env-file .env.local up -d
 
 to run the application
 uv run uvicorn app.main:app --reload
+
+alembic
+uv run alembic init -t async migrations
