@@ -21,20 +21,17 @@ class ConversationService:
 
     async def create_conversation(
         self, user_id: uuid.UUID, title: str, first_message: str
-    ):
-        async with self.session.begin():
-            # transaction begin
-            converstaion = await self.conversation_repo.create(
-                user_id=user_id, title=title
-            )
-
-            message = await self.message_repo.create(
-                converstaion_id=converstaion.id, role="user", content=first_message
-            )
-
-            # transaction commit
-
-            return converstaion, message
+    ) -> tuple[Conversation, Message]:
+        conversation = await self.conversation_repo.create(
+            user_id=user_id,
+            title=title,
+        )
+        message = await self.message_repo.create(
+            conversation_id=conversation.id,
+            role="user",
+            content=first_message,
+        )
+        return conversation, message
 
     async def get_conversations(self, user_id: uuid.UUID) -> list[Conversation]:
         return await self.conversation_repo.get_by_user(user_id)

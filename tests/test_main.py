@@ -39,5 +39,4 @@ def test_conversation_route_requires_authentication():
         json={"first_message": "Hello"},
     )
 
-    assert response.status_code == 501
-    assert response.json() == {"detail": "Authentication is not implemented"}
+    assert response.status_code == 401

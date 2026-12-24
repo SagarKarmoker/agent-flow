@@ -1,11 +1,11 @@
 
 
-import uuid
-
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.api.dependencies import get_current_user
 from app.db.session import get_db
+from app.models.user import User
 from app.schemas.conversation import (
     ConversationCreate,
     ConversationCreateResponse,
@@ -19,13 +19,6 @@ router = APIRouter(
 )
 
 
-def get_user_id() -> uuid.UUID:
-    raise HTTPException(
-        status_code=status.HTTP_501_NOT_IMPLEMENTED,
-        detail="Authentication is not implemented",
-    )
-
-
 @router.post(
     "",
     response_model=ConversationCreateResponse,
@@ -34,7 +27,12 @@ def get_user_id() -> uuid.UUID:
 async def create_conversation(
     payload: ConversationCreate,
     session: AsyncSession = Depends(get_db),
-    user_id: uuid.UUID = Depends(get_user_id),
+    user: User = Depends(get_current_user),
 ):
     service = ConversationService(session)
-    
+    conversation, message = await service.create_conversation(
+        user_id=user.id,
+        title=payload.title,
+        first_message=payload.first_message,
+    )
+    return {"conversation": conversation, "message": message}

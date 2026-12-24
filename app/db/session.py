@@ -35,4 +35,9 @@ AsyncSessionLocal = async_sessionmaker(
 # fastapi database dependency
 async def get_db():
     async with AsyncSessionLocal() as session:
-        yield session # after completing the task connection being relased to connection pool
+        try:
+            yield session
+            await session.commit()
+        except Exception:
+            await session.rollback()
+            raise
