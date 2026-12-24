@@ -1,4 +1,6 @@
-from fastapi import APIRouter, Depends, status
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
@@ -8,6 +10,7 @@ from app.schemas.conversation import (
     ConversationCreate,
     ConversationCreateResponse,
     ConversationResponse,
+    MessageResponse,
 )
 from app.services.conversation_service import ConversationService
 
@@ -37,11 +40,50 @@ async def create_conversation(
 async def get_conversations(
     session: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
-    limit: int = 20,
-    offset: int = 0,
+    limit: int = Query(default=20, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
 ):
     service = ConversationService(session)
     conversations = await service.get_conversations(
         user_id=user.id, limit=limit, offset=offset
     )
     return conversations
+
+@router.get(
+    "/{conversation_id}/messages",
+    response_model=list[MessageResponse],
+    status_code=status.HTTP_200_OK,
+)
+async def get_messages(
+    conversation_id: UUID,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
+):
+    service = ConversationService(session)
+    messages = await service.get_messages(
+        user_id=user.id, conversation_id=conversation_id, limit=limit, offset=offset
+    )
+    return messages
+
+
+@router.delete(
+    "/{conversation_id}",
+    status_code=status.HTTP_200_OK,
+)
+async def delete_conversation(
+    conversation_id: UUID,
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    service = ConversationService(session)
+    success = await service.delete_conversation(
+        user_id=user.id, conversation_id=conversation_id
+    )
+    if not success:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Conversation not found or already deleted.",
+        )
+    return {"detail": "Conversation deleted successfully."}

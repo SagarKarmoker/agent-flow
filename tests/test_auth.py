@@ -371,3 +371,59 @@ def test_conversation_accepts_maximum_title_length(api_client):
 
     assert response.status_code == 201
     assert response.json()["conversation"]["title"] == title
+
+
+def test_get_conversation_messages_serializes_message_models(api_client):
+    auth = register(api_client).json()
+    headers = {"Authorization": f"Bearer {auth['access_token']}"}
+    created = api_client.post(
+        "/api/v1/conversations",
+        headers=headers,
+        json={"title": "Messages", "first_message": "First message"},
+    )
+    conversation_id = created.json()["conversation"]["id"]
+
+    response = api_client.get(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    messages = response.json()
+    created_message = created.json()["message"]
+    assert len(messages) == 1
+    assert messages[0]["id"] == created_message["id"]
+    assert messages[0]["conversation_id"] == conversation_id
+    assert messages[0]["role"] == "user"
+    assert messages[0]["content"] == "First message"
+    assert "created_at" in messages[0]
+
+
+def test_get_conversation_messages_returns_empty_list_for_no_messages(api_client):
+    auth = register(api_client).json()
+    headers = {"Authorization": f"Bearer {auth['access_token']}"}
+    created = api_client.post(
+        "/api/v1/conversations",
+        headers=headers,
+        json={"title": "Messages", "first_message": "First message"},
+    )
+    conversation_id = created.json()["conversation"]["id"]
+
+    response = api_client.get(
+        f"/api/v1/conversations/{conversation_id}/messages?offset=1",
+        headers=headers,
+    )
+
+    assert response.status_code == 200
+    assert response.json() == []
+
+
+def test_get_conversation_messages_validates_conversation_id(api_client):
+    auth = register(api_client).json()
+
+    response = api_client.get(
+        "/api/v1/conversations/not-a-uuid/messages",
+        headers={"Authorization": f"Bearer {auth['access_token']}"},
+    )
+
+    assert response.status_code == 422
