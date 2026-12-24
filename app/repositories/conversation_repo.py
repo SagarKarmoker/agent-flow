@@ -81,3 +81,15 @@ class ConversationRepo:
         await self.session.flush()
 
         return result.rowcount > 0
+    
+    
+    async def get_by_user(self, user_id: uuid.UUID, limit: int = 20, offset:int = 0) -> list[Conversation]:
+        result = await self.session.execute(
+            select(Conversation).where(Conversation.user_id == user_id, Conversation.deleted_at.is_(None))
+            .order_by(Conversation.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+        
+        return list(result.scalars().all())
+

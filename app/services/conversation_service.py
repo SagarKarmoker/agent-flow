@@ -53,3 +53,9 @@ class ConversationService:
             user_id=user_id,
             conversation_id=conversation_id,
         )
+
+
+    async def get_conversations(self, user_id: uuid.UUID, limit:int = 20, offset:int = 0) -> list[Conversation]:
+        return await self.conversation_repo.get_by_user(user_id, limit, offset)
+    
+    
