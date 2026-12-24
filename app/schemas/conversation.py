@@ -8,7 +8,7 @@ class ConversationCreate(BaseModel):
     title: str = Field(
         default="New Conversation",
         min_length=1,
-        max_length=255,
+        max_length=250,
     )
     first_message: str = Field(
         min_length=1,
