@@ -118,3 +118,39 @@ class ConversationService:
             raise RuntimeError("Failed to persist idempotency response.")
 
         return response_data
+
+    async def get_conversations(
+        self,
+        user_id: uuid.UUID,
+        limit: int = 20,
+        offset: int = 0,
+    ) -> list[Conversation]:
+        return await self.conversation_repo.get_by_user(
+            user_id=user_id,
+            limit=limit,
+            offset=offset,
+        )
+
+    async def get_messages(
+        self,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+        limit: int = 50,
+        offset: int = 0,
+    ) -> list[Message]:
+        return await self.message_repo.get_by_conversation(
+            conversation_id=conversation_id,
+            user_id=user_id,
+            limit=limit,
+            offset=offset,
+        )
+
+    async def delete_conversation(
+        self,
+        user_id: uuid.UUID,
+        conversation_id: uuid.UUID,
+    ) -> bool:
+        return await self.conversation_repo.soft_delete(
+            user_id=user_id,
+            conversation_id=conversation_id,
+        )
