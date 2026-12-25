@@ -17,6 +17,7 @@ from app.services.conversation_service import ConversationService
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 
+# Idempotency-Key will be given by the client to ensure that the same request is not processed multiple times.
 @router.post(
     "",
     response_model=ConversationCreateResponse,

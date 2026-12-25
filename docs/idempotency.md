@@ -1,4 +1,4 @@
-```
+```mermaid
 sequenceDiagram
     participant A as Request A
     participant B as Request B
@@ -17,3 +17,14 @@ sequenceDiagram
     B-->>B: Replay response
 
 ```
+
+## Postman verification
+
+Import [`../postman/idempotency.postman_collection.json`](../postman/idempotency.postman_collection.json)
+into Postman and run the full collection in order. It registers a fresh test
+user, performs Tests A, B, and C, then verifies that only the original
+conversation and message were created.
+
+The collection defaults to `http://127.0.0.1:8000`; update its `baseUrl`
+collection variable if the API is running elsewhere. Apply database
+migrations and start the API before running the collection.

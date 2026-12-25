@@ -12,6 +12,7 @@ os.environ["JWT_SECRET_KEY"] = "test-only-secret-key-that-is-at-least-32-chars"
 from app.db.session import get_db
 from app.main import app
 from app.models.conversation import Conversation
+from app.models.idempotency_records import IdempotencyRecord
 from app.models.message import Message
 from app.models.refresh_token import RefreshToken
 from app.models.user import User
@@ -31,6 +32,7 @@ def api_client(tmp_path):
             for table in (
                 User.__table__,
                 RefreshToken.__table__,
+                IdempotencyRecord.__table__,
                 Conversation.__table__,
                 Message.__table__,
             ):

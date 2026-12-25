@@ -17,7 +17,10 @@ def register_user(client, email):
 def create_conversation(client, token, title="Test conversation", message="Hello"):
     return client.post(
         "/api/v1/conversations",
-        headers={"Authorization": f"Bearer {token}"},
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Idempotency-Key": str(uuid.uuid4()),
+        },
         json={"title": title, "first_message": message},
     )
 

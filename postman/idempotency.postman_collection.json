@@ -1,0 +1,319 @@
+{
+  "info": {
+    "name": "Agent Flow - Conversation Idempotency",
+    "_postman_id": "5be358ce-7f01-4c0b-9587-d6ea6c573c2b",
+    "description": "Registers a fresh test user, then checks first request, same-key retry, and changed-payload conflict.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8000"
+    },
+    {
+      "key": "accessToken",
+      "value": ""
+    },
+    {
+      "key": "testPassword",
+      "value": "correct-horse-battery"
+    },
+    {
+      "key": "idempotencyKey",
+      "value": ""
+    },
+    {
+      "key": "conversationId",
+      "value": ""
+    },
+    {
+      "key": "firstResponse",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "Register test user",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const runId = pm.variables.replaceIn('{{$guid}}');",
+              "pm.collectionVariables.set('testEmail', `agent-flow-${runId}@example.com`);",
+              "pm.collectionVariables.set('idempotencyKey', pm.variables.replaceIn('{{$guid}}'));",
+              "pm.collectionVariables.unset('accessToken');",
+              "pm.collectionVariables.unset('conversationId');",
+              "pm.collectionVariables.unset('firstResponse');"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Test account created', function () {",
+              "    pm.response.to.have.status(201);",
+              "    pm.expect(pm.response.json().user.email).to.eql(pm.collectionVariables.get('testEmail'));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"full_name\": \"Idempotency Postman Test\",\n  \"password\": \"{{testPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/auth/register"
+      }
+    },
+    {
+      "name": "Login as test user",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Test user can log in', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.access_token).to.be.a('string').and.not.empty;",
+              "    pm.collectionVariables.set('accessToken', response.access_token);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"email\": \"{{testEmail}}\",\n  \"password\": \"{{testPassword}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/auth/login"
+      }
+    },
+    {
+      "name": "Test A - First request",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('First request creates the conversation', function () {",
+              "    pm.response.to.have.status(201);",
+              "    const response = pm.response.json();",
+              "    pm.expect(response.conversation.id).to.be.a('string').and.not.empty;",
+              "    pm.expect(response.message.content).to.eql('Original message');",
+              "    pm.collectionVariables.set('conversationId', response.conversation.id);",
+              "    pm.collectionVariables.set('firstResponse', JSON.stringify(response));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Idempotency Test\",\n  \"first_message\": \"Original message\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/conversations"
+      }
+    },
+    {
+      "name": "Test B - Retry same key and payload",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Retry replays the original response', function () {",
+              "    pm.response.to.have.status(201);",
+              "    pm.expect(pm.response.json()).to.eql(JSON.parse(pm.collectionVariables.get('firstResponse')));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Postman Idempotency Test\",\n  \"first_message\": \"Original message\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/conversations"
+      }
+    },
+    {
+      "name": "Test C - Same key, changed payload",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Changed payload is rejected without creating a conversation', function () {",
+              "    pm.response.to.have.status(409);",
+              "    pm.expect(pm.response.json().detail).to.eql('Idempotency key reused with a different request.');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          },
+          {
+            "key": "Idempotency-Key",
+            "value": "{{idempotencyKey}}"
+          },
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"title\": \"Changed Postman Payload\",\n  \"first_message\": \"Different message\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "{{baseUrl}}/api/v1/conversations"
+      }
+    },
+    {
+      "name": "Verify only one conversation was created",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Only the original conversation exists', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const conversations = pm.response.json();",
+              "    pm.expect(conversations).to.have.lengthOf(1);",
+              "    pm.expect(conversations[0].id).to.eql(pm.collectionVariables.get('conversationId'));",
+              "    pm.expect(conversations[0].title).to.eql('Postman Idempotency Test');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/conversations?limit=100"
+      }
+    },
+    {
+      "name": "Verify only the original message exists",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Only the original message exists', function () {",
+              "    pm.response.to.have.status(200);",
+              "    const messages = pm.response.json();",
+              "    pm.expect(messages).to.have.lengthOf(1);",
+              "    pm.expect(messages[0].content).to.eql('Original message');",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{accessToken}}"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/conversations/{{conversationId}}/messages"
+      }
+    }
+  ]
+}
