@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Header, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.dependencies import get_current_user
@@ -18,20 +18,29 @@ router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
 
 @router.post(
-    "", response_model=ConversationCreateResponse, status_code=status.HTTP_201_CREATED
+    "",
+    response_model=ConversationCreateResponse,
+    status_code=status.HTTP_201_CREATED,
 )
 async def create_conversation(
     payload: ConversationCreate,
+    idempotency_key: str = Header(
+        ...,
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=255,
+    ),
     session: AsyncSession = Depends(get_db),
     user: User = Depends(get_current_user),
 ):
     service = ConversationService(session)
-    conversation, message = await service.create_conversation(
+
+    return await service.create_conversation(
         user_id=user.id,
         title=payload.title,
         first_message=payload.first_message,
+        idempotency_key=idempotency_key,
     )
-    return {"conversation": conversation, "message": message}
 
 
 @router.get(

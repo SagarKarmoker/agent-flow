@@ -1,18 +1,11 @@
 import hashlib
 import json
+from typing import Any
 
 
-def generate_request_hash(payload: dict) -> str:
-    """
-    Generate a hash for the given request payload.
-
-    Args:
-        payload (dict): The request payload.    
-        """
-    # Convert the payload to a JSON string and encode it to bytes
-    payload_bytes = json.dumps(payload, sort_keys=True).encode("utf-8")
-
-    # Generate a SHA256 hash of the payload bytes
-    request_hash = hashlib.sha256(payload_bytes).hexdigest()
-
-    return request_hash 
+def generate_request_hash(payload: dict[str, Any]) -> str:
+    canonical_paylaod = json.dumps(
+        payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False
+    )
+    
+    return hashlib.sha256(canonical_paylaod.encode("utf-8")).hexdigest()
