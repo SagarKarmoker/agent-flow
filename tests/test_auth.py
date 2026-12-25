@@ -18,6 +18,13 @@ def register(client, email="user@example.com", password="correct-horse-battery")
     )
 
 
+def conversation_headers(token):
+    return {
+        "Authorization": f"Bearer {token}",
+        "Idempotency-Key": str(uuid.uuid4()),
+    }
+
+
 def signed_token(
     *,
     token_type="access",
@@ -131,7 +138,7 @@ def test_protected_conversation_uses_authenticated_user(api_client):
     auth = register(api_client).json()
     response = api_client.post(
         "/api/v1/conversations",
-        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        headers=conversation_headers(auth["access_token"]),
         json={"title": "My conversation", "first_message": "Hello"},
     )
 
@@ -329,7 +336,7 @@ def test_conversation_rejects_invalid_payload(api_client, payload):
 
     response = api_client.post(
         "/api/v1/conversations",
-        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        headers=conversation_headers(auth["access_token"]),
         json=payload,
     )
 
@@ -339,7 +346,7 @@ def test_conversation_rejects_invalid_payload(api_client, payload):
 def test_conversation_rejects_invalid_bearer_token(api_client):
     response = api_client.post(
         "/api/v1/conversations",
-        headers={"Authorization": "Bearer invalid"},
+        headers=conversation_headers("invalid"),
         json={"first_message": "Hello"},
     )
 
@@ -351,7 +358,7 @@ def test_conversation_uses_default_title(api_client):
 
     response = api_client.post(
         "/api/v1/conversations",
-        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        headers=conversation_headers(auth["access_token"]),
         json={"first_message": "Hello"},
     )
 
@@ -365,7 +372,7 @@ def test_conversation_accepts_maximum_title_length(api_client):
 
     response = api_client.post(
         "/api/v1/conversations",
-        headers={"Authorization": f"Bearer {auth['access_token']}"},
+        headers=conversation_headers(auth["access_token"]),
         json={"title": title, "first_message": "Hello"},
     )
 
@@ -375,7 +382,7 @@ def test_conversation_accepts_maximum_title_length(api_client):
 
 def test_get_conversation_messages_serializes_message_models(api_client):
     auth = register(api_client).json()
-    headers = {"Authorization": f"Bearer {auth['access_token']}"}
+    headers = conversation_headers(auth["access_token"])
     created = api_client.post(
         "/api/v1/conversations",
         headers=headers,
@@ -401,7 +408,7 @@ def test_get_conversation_messages_serializes_message_models(api_client):
 
 def test_get_conversation_messages_returns_empty_list_for_no_messages(api_client):
     auth = register(api_client).json()
-    headers = {"Authorization": f"Bearer {auth['access_token']}"}
+    headers = conversation_headers(auth["access_token"])
     created = api_client.post(
         "/api/v1/conversations",
         headers=headers,

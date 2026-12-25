@@ -25,6 +25,17 @@ def create_conversation(client, token, title="Test conversation", message="Hello
     )
 
 
+def send_message(client, token, conversation_id, key, content):
+    return client.post(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        headers={
+            "Authorization": f"Bearer {token}",
+            "Idempotency-Key": key,
+        },
+        json={"content": content},
+    )
+
+
 def test_list_conversations_returns_only_current_users_conversations(api_client):
     first_user = register_user(api_client, "first@example.com")
     second_user = register_user(api_client, "second@example.com")
@@ -171,6 +182,75 @@ def test_message_list_validates_pagination(api_client):
     assert zero_limit.status_code == 422
     assert excessive_limit.status_code == 422
     assert negative_offset.status_code == 422
+
+
+def test_send_message_creates_and_replays_idempotently(api_client):
+    auth = register_user(api_client, "send-message@example.com")
+    token = auth["access_token"]
+    conversation = create_conversation(api_client, token).json()["conversation"]
+    key = str(uuid.uuid4())
+
+    first = send_message(
+        api_client,
+        token,
+        conversation["id"],
+        key,
+        "Follow-up message",
+    )
+    retry = send_message(
+        api_client,
+        token,
+        conversation["id"],
+        key,
+        "Follow-up message",
+    )
+    changed_payload = send_message(
+        api_client,
+        token,
+        conversation["id"],
+        key,
+        "Different message",
+    )
+    messages = api_client.get(
+        f"/api/v1/conversations/{conversation['id']}/messages",
+        headers={"Authorization": f"Bearer {token}"},
+    )
+
+    assert first.status_code == 201
+    assert first.json()["role"] == "user"
+    assert first.json()["content"] == "Follow-up message"
+    assert retry.status_code == 201
+    assert retry.json() == first.json()
+    assert changed_payload.status_code == 409
+    assert len(messages.json()) == 2
+    assert sum(
+        message["content"] == "Follow-up message"
+        for message in messages.json()
+    ) == 1
+
+
+def test_send_message_cannot_access_another_users_conversation(api_client):
+    owner = register_user(api_client, "send-message-owner@example.com")
+    other_user = register_user(api_client, "send-message-other@example.com")
+    conversation = create_conversation(
+        api_client,
+        owner["access_token"],
+    ).json()["conversation"]
+
+    response = send_message(
+        api_client,
+        other_user["access_token"],
+        conversation["id"],
+        str(uuid.uuid4()),
+        "Unauthorized message",
+    )
+    owner_messages = api_client.get(
+        f"/api/v1/conversations/{conversation['id']}/messages",
+        headers={"Authorization": f"Bearer {owner['access_token']}"},
+    )
+
+    assert response.status_code == 404
+    assert len(owner_messages.json()) == 1
 
 
 def test_delete_conversation_soft_deletes_it(api_client):

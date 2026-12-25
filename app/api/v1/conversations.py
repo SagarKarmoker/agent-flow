@@ -13,6 +13,7 @@ from app.schemas.conversation import (
     MessageResponse,
 )
 from app.services.conversation_service import ConversationService
+from app.schemas.message import MessageCreate
 
 router = APIRouter(prefix="/conversations", tags=["Conversations"])
 
@@ -43,6 +44,32 @@ async def create_conversation(
         idempotency_key=idempotency_key,
     )
 
+
+@router.post(
+    "/{conversation_id}/messages",
+    response_model=MessageResponse,
+    status_code=status.HTTP_201_CREATED,
+)
+async def send_message(
+    conversation_id: UUID,
+    payload: MessageCreate,
+    idempotency_key: str = Header(
+        ...,
+        alias="Idempotency-Key",
+        min_length=1,
+        max_length=255,
+    ),
+    session: AsyncSession = Depends(get_db),
+    user: User = Depends(get_current_user),
+):
+    service = ConversationService(session)
+
+    return await service.send_message(
+        user_id=user.id,
+        conversation_id=conversation_id,
+        content=payload.content,
+        idempotency_key=idempotency_key,
+    )
 
 @router.get(
     "", response_model=list[ConversationResponse], status_code=status.HTTP_200_OK
